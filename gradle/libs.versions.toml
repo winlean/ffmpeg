@@ -1,0 +1,16 @@
+[versions]
+agp = "9.3.0"
+kotlin = "2.4.21"
+androidMinSdk = "29"
+androidCompileSdk = "37"
+androidBuildTools = "37.0.0"
+androidNdk = "28.2.13676358"
+
+[libraries]
+kotlin-test = { module = "org.jetbrains.kotlin:kotlin-test", version.ref = "kotlin" }
+
+[plugins]
+kotlinMultiplatform = { id = "org.jetbrains.kotlin.multiplatform", version.ref = "kotlin" }
+androidLibrary = { id = "com.android.library", version.ref = "agp" }
+androidApplication = { id = "com.android.application", version.ref = "agp" }
+androidKmpLibrary = { id = "com.android.kotlin.multiplatform.library", version.ref = "agp" }

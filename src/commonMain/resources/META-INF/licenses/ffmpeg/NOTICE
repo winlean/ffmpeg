@@ -1,0 +1,18 @@
+This distribution contains FFmpeg 9.1, licensed under the GNU Lesser General
+Public License, version 2.1 or later. See COPYING.LGPLv2.1 and UPSTREAM-LICENSE.
+The FFmpeg build enables local audio demuxing, decoding and resampling only;
+GPL, nonfree, network, external codec libraries, encoders and filters are disabled.
+
+Corresponding unmodified FFmpeg source:
+https://github.com/FFmpeg/FFmpeg
+Tag n9.1, commit 74e4393595cf2b5857f0da925c4e0dd74ea306e5.
+
+Bridge source, build and relink instructions:
+https://cnb.cool/zxhhyj.com/ffmpeg
+The release tag matching the Maven version contains the pinned upstream
+Git submodule, bridge and all platform build scripts under scripts/ci.
+To rebuild JNI or native static archives with a modified FFmpeg, initialize
+the submodule, modify its source, and execute the corresponding platform
+build from scripts/ci/build.sh, or scripts/ci/ohos.sh for OHOS, using the
+release toolchain. Kotlin/Native applications that link the static archives
+must also provide the relinking and source rights required by the LGPL.

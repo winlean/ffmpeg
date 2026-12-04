@@ -1,0 +1,5 @@
+headers = ffmpeg_bridge.h
+headerFilter = ffmpeg_bridge.h
+package = com.zxhhyj.ffmpeg.cinterop
+staticLibraries = libffmpeg_bridge_core.a libavformat.a libavcodec.a libswresample.a libavutil.a
+linkerOpts = -lm -lpthread -ldl
