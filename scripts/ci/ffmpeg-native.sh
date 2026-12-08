@@ -205,9 +205,11 @@ case "$target" in
         target_configure_args=(--disable-pthreads --enable-w32threads)
         build_archives mingwX64 x86_64 mingw32
         printf '\n==> Prepare verified OpenJDK Windows JNI headers\n'
-        win_jni="$scratch/jni/win32"
-        mkdir -p "$win_jni"
-        download 'https://raw.githubusercontent.com/openjdk/jdk21u/jdk-21.0.1%2B12/src/java.base/windows/native/include/jni_md.h' "$win_jni/jni_md.h"
+        win_jni="${CI_WINDOWS_JNI_DIR:-$scratch/jni/win32}"
+        if [[ -z "${CI_WINDOWS_JNI_DIR:-}" ]]; then
+            mkdir -p "$win_jni"
+            download 'https://raw.githubusercontent.com/openjdk/jdk21u/jdk-21.0.1%2B12/src/java.base/windows/native/include/jni_md.h' "$win_jni/jni_md.h"
+        fi
         printf '%s  %s\n' dbf96659c4c840b15ef40237db0c65657eca7a70904225fc984deb38999df515 "$win_jni/jni_md.h" | sha256sum --check --strict
         library="$scratch/ffmpeg_bridge_jni.dll"
         jni_includes=(-I"$win_jni" -I"$JAVA_HOME/include")
