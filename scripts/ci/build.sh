@@ -28,7 +28,7 @@ prepare() {
 
 verify_jvm() {
     bash scripts/ci/ffmpeg-native.sh linuxX64
-    gradle -PffmpegAndroid=false -PffmpegNative=false :jvmTest
+    gradle -PffmpegAndroid=false -PffmpegNative=false :jvmTest :compileKotlinWasmJs
 }
 
 verify_linux() {
