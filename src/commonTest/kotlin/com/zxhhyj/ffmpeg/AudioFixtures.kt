@@ -3,7 +3,7 @@ package com.zxhhyj.ffmpeg
 import kotlin.io.encoding.Base64
 import kotlin.io.encoding.ExperimentalEncodingApi
 
-// Synthetic 400 Hz mono sine wave, encoded with FFmpeg n9.1 (MP3 via LAME 3.100).
+// 合成 400 Hz 单声道正弦波，由 FFmpeg n9.1 编码（MP3 经由 LAME 3.100）。 / Synthetic 400 Hz mono sine wave, encoded with FFmpeg n9.1 (MP3 via LAME 3.100).
 @OptIn(ExperimentalEncodingApi::class)
 internal object AudioFixtures {
     const val SAMPLE_RATE = 16000

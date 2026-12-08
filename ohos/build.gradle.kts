@@ -14,6 +14,8 @@ val nativeLibraries = nativeOutput.map { dir ->
 }
 
 kotlin {
+    explicitApi()
+
     ohosArm64 {
         compilations.getByName("main").cinterops.create("ffmpegbridge") {
             definitionFile.set(project.file("src/nativeInterop/cinterop/ffmpeg_bridge.def"))
