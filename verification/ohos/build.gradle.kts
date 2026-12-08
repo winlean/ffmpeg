@@ -1,5 +1,5 @@
 plugins {
-    alias(libs.plugins.kotlinMultiplatform)
+    alias(libs.plugins.kotlin.multiplatform)
 }
 
 val ffmpegVersion = providers.gradleProperty("ffmpegVersion").getOrElse("1.0.0-alpha01")

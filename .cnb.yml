@@ -19,7 +19,7 @@ include:
 .ffmpeg-android-env: &androidEnv
   <<: *baseEnv
   ANDROID_HOME: !reference [.cnb-android-home]
-  CI_ANDROID_NDK_KEY: androidNdk
+  CI_ANDROID_NDK_KEY: android-ndk
 
 main:
   push:

@@ -1,6 +1,6 @@
 plugins {
     `maven-publish`
-    alias(libs.plugins.kotlinMultiplatform)
+    alias(libs.plugins.kotlin.multiplatform)
 }
 
 group = "com.zxhhyj"

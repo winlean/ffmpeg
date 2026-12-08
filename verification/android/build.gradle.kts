@@ -2,20 +2,20 @@ import java.util.zip.ZipFile
 import org.gradle.api.artifacts.component.ModuleComponentIdentifier
 
 plugins {
-    alias(libs.plugins.androidApplication)
-    alias(libs.plugins.kotlinMultiplatform) apply false
+    alias(libs.plugins.android.application)
+    alias(libs.plugins.kotlin.multiplatform) apply false
 }
 
 val ffmpegVersion = providers.gradleProperty("ffmpegVersion").getOrElse("1.0.0-alpha01")
 
 android {
     namespace = "com.zxhhyj.ffmpeg.verification"
-    compileSdk = libs.versions.androidCompileSdk.get().toInt()
-    buildToolsVersion = libs.versions.androidBuildTools.get()
+    compileSdk = libs.versions.android.compile.sdk.get().toInt()
+    buildToolsVersion = libs.versions.android.build.tools.get()
     defaultConfig {
         applicationId = "com.zxhhyj.ffmpeg.verification"
-        minSdk = libs.versions.androidMinSdk.get().toInt()
-        targetSdk = libs.versions.androidCompileSdk.get().toInt()
+        minSdk = libs.versions.android.min.sdk.get().toInt()
+        targetSdk = libs.versions.android.compile.sdk.get().toInt()
     }
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_17

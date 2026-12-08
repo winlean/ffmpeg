@@ -5,8 +5,8 @@ import org.jetbrains.kotlin.gradle.dsl.JvmTarget
 
 plugins {
     `maven-publish`
-    alias(libs.plugins.kotlinMultiplatform)
-    alias(libs.plugins.androidKmpLibrary) apply false
+    alias(libs.plugins.kotlin.multiplatform)
+    alias(libs.plugins.android.kmp.library) apply false
 }
 
 group = "com.zxhhyj"
@@ -49,8 +49,8 @@ kotlin {
     if (withAndroid) {
         extensions.configure<KotlinMultiplatformAndroidLibraryTarget>("android") {
             namespace = "com.zxhhyj.ffmpeg"
-            compileSdk = libs.versions.androidCompileSdk.get().toInt()
-            minSdk = libs.versions.androidMinSdk.get().toInt()
+            compileSdk = libs.versions.android.compile.sdk.get().toInt()
+            minSdk = libs.versions.android.min.sdk.get().toInt()
             compilerOptions { jvmTarget.set(JvmTarget.JVM_17) }
             withHostTest {}
         }
@@ -89,7 +89,7 @@ kotlin {
         if (withAndroid) {
             getByName("androidMain") {
                 dependsOn(jvmAndroidMain)
-                dependencies { implementation(project(":jni-android")) }
+                dependencies { implementation(projects.jniAndroid) }
             }
         }
     }

@@ -228,8 +228,8 @@ case "$target" in
         cp -- "$library" "$root/build/native/jvm/mingwX64/"
         ;;
     android)
-        ndk="$ANDROID_HOME/ndk/$(version androidNdk)"
-        api=$(version androidMinSdk)
+        ndk="$ANDROID_HOME/ndk/$(version android-ndk)"
+        api=$(version android-min-sdk)
         bin="$ndk/toolchains/llvm/prebuilt/linux-x86_64/bin"
         ar="$bin/llvm-ar"; ranlib="$bin/llvm-ranlib"; nm="$bin/llvm-nm"; strip="$bin/llvm-strip"
         readelf="$bin/llvm-readelf"
