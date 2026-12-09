@@ -190,24 +190,4 @@ bash scripts/ci/release.sh publish  # CI tag 推送时校验并发布到 CNB Mav
 
 ## 许可证
 
-本项目基于 [MIT 许可证](LICENSE)。封装库代码与构建脚本适用 MIT；但随制品分发的原生产物包含第三方组件，它们各自保留原有许可证，这一区分对合规判断是必要的，整个制品不能简单当成纯 MIT。
-
-第三方许可证文本随制品分发，位于 `META-INF/licenses/`；源码树中对应 `src/commonMain/resources/META-INF/licenses/` 与 `src/jvmMain/resources/META-INF/licenses/`：
-
-| 组件 | 许可证 | 许可证文件 |
-| --- | --- | --- |
-| FFmpeg 9.1 | LGPL-2.1-or-later | `licenses/ffmpeg/COPYING.LGPLv2.1`、`licenses/ffmpeg/UPSTREAM-LICENSE`、`licenses/ffmpeg/NOTICE` |
-| GCC runtime library | GPLv3 与 GCC Runtime Library Exception | `licenses/gcc-runtime/COPYING3`、`licenses/gcc-runtime/COPYING.RUNTIME` |
-
-`licenses/ffmpeg/NOTICE` 记录了随制品分发的 FFmpeg 版本与构建裁剪范围：上游为 `https://github.com/FFmpeg/FFmpeg` 的 `n9.1` 标签、提交 `74e4393595cf2b5857f0da925c4e0dd74ea306e5`，只启用本地音频解复用、解码与重采样，GPL、nonfree、网络、外部编解码库、编码器与滤波器均被关闭。
-
-使用时的实际约束：
-
-- JVM 与 Android 通过 JNI 动态加载 FFmpeg，`.so` 与 `.dll` 随制品分发，可以整体替换为重新编译的版本。
-- `linuxX64` 与 `mingwX64` 把 FFmpeg 静态链接进产物，使用方需要保留按 LGPL 替换与重新链接 FFmpeg 的能力，并按需提供相应源码；`NOTICE` 给出了用修改后的 FFmpeg 重建 JNI 与静态库的步骤。
-
-## 仓库与发布
-
-- 仓库：https://cnb.cool/zxhhyj.com/ffmpeg
-- 制品：https://maven.cnb.cool/zxhhyj.com/maven/-/packages/
-- 问题反馈：https://cnb.cool/zxhhyj.com/ffmpeg/-/issues
+本项目基于 [MIT 许可证](LICENSE)。
