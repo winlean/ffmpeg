@@ -1,7 +1,37 @@
 import com.android.build.api.dsl.KotlinMultiplatformAndroidLibraryTarget
 import org.gradle.api.publish.PublishingExtension
+import org.gradle.api.publish.maven.MavenPublication
+import org.gradle.api.provider.Provider
+import org.gradle.api.publish.maven.MavenPom
 import org.jetbrains.kotlin.gradle.ExperimentalWasmDsl
 import org.jetbrains.kotlin.gradle.dsl.JvmTarget
+
+fun MavenPom.configurePublishedPom(artifactId: Provider<String>) {
+    name.set(artifactId)
+    description.set(
+        "Kotlin Multiplatform binding for FFmpeg: probe containers and decode audio " +
+            "to float PCM across JVM, Android, wasmJs and native targets.",
+    )
+    url.set("https://gitcode.com/ZXHHYJ/ffmpeg")
+    inceptionYear.set("2026")
+    licenses {
+        license {
+            name.set("MIT License")
+            url.set("https://opensource.org/licenses/MIT")
+        }
+    }
+    developers {
+        developer {
+            id.set("zxhhyj")
+            name.set("zxhhyj")
+        }
+    }
+    scm {
+        url.set("https://gitcode.com/ZXHHYJ/ffmpeg")
+        connection.set("scm:git:https://gitcode.com/ZXHHYJ/ffmpeg.git")
+        developerConnection.set("scm:git:ssh://git@gitcode.com/ZXHHYJ/ffmpeg.git")
+    }
+}
 
 plugins {
     `maven-publish`
@@ -129,6 +159,9 @@ allprojects {
     }
     plugins.withId("maven-publish") {
         extensions.configure<PublishingExtension> {
+            publications.withType<MavenPublication>().configureEach {
+                pom { configurePublishedPom(provider { artifactId }) }
+            }
             repositories {
                 maven {
                     name = "staging"

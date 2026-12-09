@@ -1,3 +1,32 @@
+import org.gradle.api.publish.maven.MavenPublication
+import org.gradle.api.provider.Provider
+import org.gradle.api.publish.maven.MavenPom
+
+fun MavenPom.configurePublishedPom(artifactId: Provider<String>) {
+    name.set(artifactId)
+    description.set(
+        "Kotlin Multiplatform binding for FFmpeg on HarmonyOS (ohosArm64), sharing the common FFmpeg source set."
+    )
+    url.set("https://gitcode.com/ZXHHYJ/ffmpeg")
+    inceptionYear.set("2026")
+    licenses {
+        license {
+            name.set("MIT License")
+            url.set("https://opensource.org/licenses/MIT")
+        }
+    }
+    developers {
+        developer {
+            id.set("zxhhyj")
+            name.set("zxhhyj")
+        }
+    }
+    scm {
+        url.set("https://gitcode.com/ZXHHYJ/ffmpeg")
+        connection.set("scm:git:https://gitcode.com/ZXHHYJ/ffmpeg.git")
+        developerConnection.set("scm:git:ssh://git@gitcode.com/ZXHHYJ/ffmpeg.git")
+    }
+}
 plugins {
     `maven-publish`
     alias(libs.plugins.kotlin.multiplatform)
@@ -48,6 +77,9 @@ tasks.withType<org.gradle.jvm.tasks.Jar>().configureEach {
 }
 
 publishing {
+    publications.withType<MavenPublication>().configureEach {
+        pom { configurePublishedPom(provider { artifactId }) }
+    }
     repositories {
         maven {
             name = "staging"
