@@ -6,16 +6,7 @@
 
 ## 平台支持
 
-| 平台 | 状态 | 说明 |
-| --- | --- | --- |
-| Android | 支持 | Gradle 目标 `android`（`com.android.kotlin.multiplatform.library`）；`minSdk` 为 29、JVM target 为 17、`namespace` 为 `com.zxhhyj.ffmpeg`；四个 ABI 的 `.so` 由 `ffmpeg-jni-android` 的 AAR 提供。见 `build.gradle.kts` 与 `jni-android/build.gradle.kts` |
-| JVM | 支持 | Gradle 目标 `jvm()`；JVM target 为 17，jar 内打包 `natives/linux-x86_64/libffmpeg_bridge_jni.so` 与 `natives/windows-x86_64/ffmpeg_bridge_jni.dll`，只能运行在 Linux 或 Windows 的 x86_64 主机 |
-| Linux x86_64 | 支持 | Gradle 目标 `linuxX64()`；Cinterop 静态链接 `libffmpeg_bridge_core.a`、`libavformat.a`、`libavcodec.a`、`libswresample.a`、`libavutil.a` |
-| Windows x86_64 | 部分支持 | Gradle 目标 `mingwX64()`；MinGW 静态链接，在非 Windows 主机上只能链接，不能运行测试 |
-| WebAssembly | 部分支持 | Gradle 目标 `wasmJs { browser() }`；API 契约保留，原生后端缺失，`FFmpeg.available` 为 `false` 并明确失败 |
-| OpenHarmony arm64 | 支持 | `ohos/` 子构建的 `ohosArm64()`；Cinterop 静态链接，需要 OpenHarmony 的 Kotlin/Native 发行版，由 `.cnb/scripts/ci/ohos.sh` 按校验和下载 |
-
-Android 目标默认启用，可用 `-PffmpegAndroid=false` 关闭，以便在缺少 Android SDK 的主机上做纯 JVM 验证。
+Android、JVM、Linux x86_64、Windows x86_64、OpenHarmony arm64；WebAssembly 仅保留 API，无原生后端。
 
 ## 导入
 
