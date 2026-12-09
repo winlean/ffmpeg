@@ -182,11 +182,11 @@ bash .cnb/scripts/ci/release.sh publish  # CI tag 推送时校验并发布到 CN
 
 ### verification 的用途
 
-`verification/` 下是三个独立的消费方构建，用来验证已发布的 Maven 制品本身（而不是源码树）可以正常使用。它们通过 `-PverificationRepo=<仓库地址>` 与 `-PffmpegVersion=<版本>` 指向待验证的仓库。
+`.cnb/verification/` 下是三个独立的消费方构建，用来验证已发布的 Maven 制品本身（而不是源码树）可以正常使用。它们通过 `-PverificationRepo=<仓库地址>` 与 `-PffmpegVersion=<版本>` 指向待验证的仓库。
 
-- `verification/consumer`：Kotlin Multiplatform 消费方，覆盖 JVM、Linux x86_64、Windows x86_64 与 Wasm，任务为 `:jvmTest`、`:linuxX64Test`、`:linkDebugTestMingwX64`、`:compileKotlinWasmJs`，并断言 JVM 侧在没有额外 `ffmpegNativeDir` 的前提下就能加载随 jar 分发的原生库。
-- `verification/android`：Android 应用消费方，`verifyNativePackaging` 任务检查依赖图只包含 `ffmpeg`、`ffmpeg-android`、`ffmpeg-jni-android`，APK 内只有四个 ABI 的 `libffmpeg_bridge_jni.so`，并确认经 R8 混淆后 JNI 绑定类名仍然保留。
-- `verification/ohos`：OpenHarmony 消费方，用 `:linkDebugTestOhosArm64` 确认 `ffmpeg-ohos` 变体可以链接。
+- `.cnb/verification/consumer`：Kotlin Multiplatform 消费方，覆盖 JVM、Linux x86_64、Windows x86_64 与 Wasm，任务为 `:jvmTest`、`:linuxX64Test`、`:linkDebugTestMingwX64`、`:compileKotlinWasmJs`，并断言 JVM 侧在没有额外 `ffmpegNativeDir` 的前提下就能加载随 jar 分发的原生库。
+- `.cnb/verification/android`：Android 应用消费方，`verifyNativePackaging` 任务检查依赖图只包含 `ffmpeg`、`ffmpeg-android`、`ffmpeg-jni-android`，APK 内只有四个 ABI 的 `libffmpeg_bridge_jni.so`，并确认经 R8 混淆后 JNI 绑定类名仍然保留。
+- `.cnb/verification/ohos`：OpenHarmony 消费方，用 `:linkDebugTestOhosArm64` 确认 `ffmpeg-ohos` 变体可以链接。
 
 ## 许可证
 

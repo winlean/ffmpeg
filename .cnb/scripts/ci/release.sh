@@ -51,12 +51,12 @@ verify_consumers() {
     shift
     local -a common_args=("-PverificationRepo=$repository" "-PffmpegVersion=$release_version" "$@")
     printf '\n==> Verify Maven JVM/Linux/Windows/Wasm consumer\n'
-    gradle -p verification/consumer "${common_args[@]}" "-Pkotlin.user.home=$scratch/consumer-tooling" \
+    gradle -p .cnb/verification/consumer "${common_args[@]}" "-Pkotlin.user.home=$scratch/consumer-tooling" \
         "-Pkotlin.native.home=$KOTLIN_NATIVE_HOME" :jvmTest :linuxX64Test :linkDebugTestMingwX64 :compileKotlinWasmJs
     printf '\n==> Verify Maven Android consumer and packaged ABIs\n'
-    gradle -p verification/android "${common_args[@]}" verifyNativePackaging
+    gradle -p .cnb/verification/android "${common_args[@]}" verifyNativePackaging
     printf '\n==> Verify Maven OHOS consumer and link test executable\n'
-    (export KONAN_DATA_DIR="$ohos_data"; gradle -p verification/ohos "${common_args[@]}" \
+    (export KONAN_DATA_DIR="$ohos_data"; gradle -p .cnb/verification/ohos "${common_args[@]}" \
         "-Pkotlin.user.home=$scratch/ohos-consumer-tooling" "-Pkotlin.native.home=$ohos_home" :linkDebugTestOhosArm64)
 }
 

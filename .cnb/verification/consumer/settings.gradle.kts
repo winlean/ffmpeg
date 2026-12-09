@@ -8,7 +8,7 @@ pluginManagement {
 
 dependencyResolutionManagement {
     versionCatalogs {
-        create("libs") { from(files("../../gradle/libs.versions.toml")) }
+        create("libs") { from(files("../../../gradle/libs.versions.toml")) }
     }
     val verificationRepo = providers.gradleProperty("verificationRepo").getOrElse("https://maven.cnb.cool/zxhhyj.com/maven/-/packages/")
     repositories {
