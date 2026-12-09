@@ -65,11 +65,11 @@ if [[ "$mode" == publish ]]; then check_version_available; fi
 printf '\n==> Build all official Kotlin target native libraries\n'
 provision_native_toolchain all
 export KOTLIN_NATIVE_HOME="$compiler_home"
-bash scripts/ci/ffmpeg-native.sh linuxX64
+bash .cnb/scripts/ci/ffmpeg-native.sh linuxX64
 verify_c_bridge
-bash scripts/ci/ffmpeg-native.sh mingwX64
+bash .cnb/scripts/ci/ffmpeg-native.sh mingwX64
 install_android_sdk
-bash scripts/ci/ffmpeg-native.sh android
+bash .cnb/scripts/ci/ffmpeg-native.sh android
 
 printf '\n==> Stage all official Kotlin Maven publications\n'
 root_args=(-PffmpegAndroid=true -PffmpegNative=true -PffmpegNativeTarget=all "-Pkotlin.native.home=$KOTLIN_NATIVE_HOME" \
@@ -79,7 +79,7 @@ gradle "${root_args[@]}" :verifyJvmNativeResources :jvmTest :linuxX64Test :linkD
 
 printf '\n==> Stage OHOS forked Kotlin Maven publications\n'
 ohos_data="${CI_OHOS_DATA_DIR:-$scratch/ohos-konan}"
-(env -u KOTLIN_NATIVE_HOME KONAN_DATA_DIR="$ohos_data" bash scripts/ci/ohos.sh \
+(env -u KOTLIN_NATIVE_HOME KONAN_DATA_DIR="$ohos_data" bash .cnb/scripts/ci/ohos.sh \
     "-PffmpegVersion=$release_version" "-PstagingRepoUrl=$staging_url" :publishAllPublicationsToStagingRepository)
 ohos_home="$ohos_data/kotlin-native-prebuilt-linux-x86_64-$(awk -F '"' '/^kotlin[[:space:]]*=/{print $2}' ohos/gradle/libs.versions.toml)"
 test -x "$ohos_home/bin/cinterop"

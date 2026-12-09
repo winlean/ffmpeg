@@ -10,9 +10,9 @@ Tag n9.1, commit 74e4393595cf2b5857f0da925c4e0dd74ea306e5.
 Bridge source, build and relink instructions:
 https://cnb.cool/zxhhyj.com/ffmpeg
 The release tag matching the Maven version contains the pinned upstream
-Git submodule, bridge and all platform build scripts under scripts/ci.
+Git submodule, bridge and all platform build scripts under .cnb/scripts/ci.
 To rebuild JNI or native static archives with a modified FFmpeg, initialize
 the submodule, modify its source, and execute the corresponding platform
-build from scripts/ci/build.sh, or scripts/ci/ohos.sh for OHOS, using the
+build from .cnb/scripts/ci/build.sh, or .cnb/scripts/ci/ohos.sh for OHOS, using the
 release toolchain. Kotlin/Native applications that link the static archives
 must also provide the relinking and source rights required by the LGPL.

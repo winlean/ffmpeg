@@ -27,13 +27,13 @@ prepare() {
 }
 
 verify_jvm() {
-    bash scripts/ci/ffmpeg-native.sh linuxX64
+    bash .cnb/scripts/ci/ffmpeg-native.sh linuxX64
     gradle -PffmpegAndroid=false -PffmpegNative=false :jvmTest :compileKotlinWasmJs
 }
 
 verify_linux() {
     provision_native_toolchain linuxX64
-    KOTLIN_NATIVE_HOME="$compiler_home" bash scripts/ci/ffmpeg-native.sh linuxX64
+    KOTLIN_NATIVE_HOME="$compiler_home" bash .cnb/scripts/ci/ffmpeg-native.sh linuxX64
     verify_c_bridge
     gradle "${native_args[@]}" :linuxX64Test
 }
@@ -49,7 +49,7 @@ verify_c_bridge() {
 
 verify_windows() {
     provision_native_toolchain mingwX64
-    KOTLIN_NATIVE_HOME="$compiler_home" bash scripts/ci/ffmpeg-native.sh mingwX64
+    KOTLIN_NATIVE_HOME="$compiler_home" bash .cnb/scripts/ci/ffmpeg-native.sh mingwX64
     gradle "${native_args[@]}" :linkDebugTestMingwX64
     objdump -f "$root/build/bin/mingwX64/debugTest/test.exe" | grep -F 'file format pei-x86-64'
     printf 'Linked Windows x64 Native test program (not run on Linux)\n'
@@ -90,7 +90,7 @@ install_android_sdk() {
 
 verify_android() {
     install_android_sdk
-    bash scripts/ci/ffmpeg-native.sh android
+    bash .cnb/scripts/ci/ffmpeg-native.sh android
     gradle -PffmpegAndroid=true -PffmpegNative=false :assembleAndroidMain :jni-android:assembleRelease
     local aar="$root/jni-android/build/outputs/aar/jni-android-release.aar" entries abi
     test -s "$root/build/outputs/aar/ffmpeg.aar"

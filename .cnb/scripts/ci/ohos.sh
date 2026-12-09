@@ -89,7 +89,7 @@ printf '\n==> Provision OHOS target compiler dependencies\n'
 gradle -p ohos "-Pkotlin.native.home=$compiler_home" "-Pkotlin.user.home=$root/ohos/build/kotlin-tooling" :downloadKotlinNativeDistribution
 export OHOS_LLVM="$KONAN_DATA_DIR/dependencies/cpf-llvm-19-x86_64-linux-dev-24"
 export OHOS_SYSROOT="$KONAN_DATA_DIR/dependencies/sysroot-ohos-26.0.0.38-01"
-bash scripts/ci/ffmpeg-native.sh ohosArm64
+bash .cnb/scripts/ci/ffmpeg-native.sh ohosArm64
 printf '\n==> Build OHOS AArch64 FFmpeg KLIB and test executable\n'
 gradle -p ohos "-Pkotlin.native.home=$compiler_home" "-Pkotlin.user.home=$root/ohos/build/kotlin-tooling" "$@" :assemble :linkDebugTestOhosArm64
 

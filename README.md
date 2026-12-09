@@ -13,7 +13,7 @@
 | Linux x86_64 | 支持 | Gradle 目标 `linuxX64()`；Cinterop 静态链接 `libffmpeg_bridge_core.a`、`libavformat.a`、`libavcodec.a`、`libswresample.a`、`libavutil.a` |
 | Windows x86_64 | 部分支持 | Gradle 目标 `mingwX64()`；MinGW 静态链接，在非 Windows 主机上只能链接，不能运行测试 |
 | WebAssembly | 部分支持 | Gradle 目标 `wasmJs { browser() }`；API 契约保留，原生后端缺失，`FFmpeg.available` 为 `false` 并明确失败 |
-| OpenHarmony arm64 | 支持 | `ohos/` 子构建的 `ohosArm64()`；Cinterop 静态链接，需要 OpenHarmony 的 Kotlin/Native 发行版，由 `scripts/ci/ohos.sh` 按校验和下载 |
+| OpenHarmony arm64 | 支持 | `ohos/` 子构建的 `ohosArm64()`；Cinterop 静态链接，需要 OpenHarmony 的 Kotlin/Native 发行版，由 `.cnb/scripts/ci/ohos.sh` 按校验和下载 |
 
 Android 目标默认启用，可用 `-PffmpegAndroid=false` 关闭，以便在缺少 Android SDK 的主机上做纯 JVM 验证。
 
@@ -152,7 +152,7 @@ format.openAudioDecoder(sampleRate = 44_100, channels = 2).use { decoder ->
 | `:verifyJvmNativeResources` | 校验 JVM 资源内两个平台的 JNI 库都已就位 |
 | `:publishAllPublicationsToStagingRepository` | 把全部发布变体发布到本地暂存仓库 |
 
-`:linuxX64Test` 与 `:linkDebugTestMingwX64` 依赖 `build/native/<target>/lib` 下的静态库，需要先用 CMake 构建 FFmpeg 与 bridge；`scripts/ci/ffmpeg-native.sh linuxX64` 负责这一步，`scripts/ci/build.sh linuxX64` 会连带运行。
+`:linuxX64Test` 与 `:linkDebugTestMingwX64` 依赖 `build/native/<target>/lib` 下的静态库，需要先用 CMake 构建 FFmpeg 与 bridge；`.cnb/scripts/ci/ffmpeg-native.sh linuxX64` 负责这一步，`.cnb/scripts/ci/build.sh linuxX64` 会连带运行。
 
 构建开关：
 
@@ -166,19 +166,19 @@ format.openAudioDecoder(sampleRate = 44_100, channels = 2).use { decoder ->
 | `-PstagingRepoUrl=` | `build/maven-staging` | 覆盖暂存仓库地址 |
 | `-PpublishRepoUrl=` | `https://maven.cnb.cool/zxhhyj.com/maven/-/packages/` | 覆盖发布仓库地址 |
 
-CI 脚本把上述流程按目标封装，`scripts/ci/build.sh` 的可执行目标是 `jvm`、`linuxX64`、`mingwX64`、`android`，`prepare` 子命令接受 `jvm`、`linuxX64`、`mingwX64`、`ohosArm64`、`android`、`release` 用于安装系统依赖并同步 submodule：
+CI 脚本把上述流程按目标封装，`.cnb/scripts/ci/build.sh` 的可执行目标是 `jvm`、`linuxX64`、`mingwX64`、`android`，`prepare` 子命令接受 `jvm`、`linuxX64`、`mingwX64`、`ohosArm64`、`android`、`release` 用于安装系统依赖并同步 submodule：
 
 ```bash
-bash scripts/ci/build.sh jvm        # :jvmTest 与 :compileKotlinWasmJs
-bash scripts/ci/build.sh linuxX64   # 构建 FFmpeg 静态库、C bridge 测试，再运行 :linuxX64Test
-bash scripts/ci/build.sh mingwX64   # 构建 Windows JNI 与静态库，再链接 :linkDebugTestMingwX64
-bash scripts/ci/build.sh android    # 构建四个 ABI 的 JNI 库，再运行 :assembleAndroidMain 与 AAR 校验
-bash scripts/ci/ohos.sh             # 构建 OpenHarmony 原生库并链接测试
-bash scripts/ci/release.sh stage <version>   # 暂存到本地 Maven 仓库
-bash scripts/ci/release.sh publish  # CI tag 推送时校验并发布到 CNB Maven
+bash .cnb/scripts/ci/build.sh jvm        # :jvmTest 与 :compileKotlinWasmJs
+bash .cnb/scripts/ci/build.sh linuxX64   # 构建 FFmpeg 静态库、C bridge 测试，再运行 :linuxX64Test
+bash .cnb/scripts/ci/build.sh mingwX64   # 构建 Windows JNI 与静态库，再链接 :linkDebugTestMingwX64
+bash .cnb/scripts/ci/build.sh android    # 构建四个 ABI 的 JNI 库，再运行 :assembleAndroidMain 与 AAR 校验
+bash .cnb/scripts/ci/ohos.sh             # 构建 OpenHarmony 原生库并链接测试
+bash .cnb/scripts/ci/release.sh stage <version>   # 暂存到本地 Maven 仓库
+bash .cnb/scripts/ci/release.sh publish  # CI tag 推送时校验并发布到 CNB Maven
 ```
 
-`tests/native/ffmpeg_bridge_test.c` 是 C 层的 bridge 测试，由 `scripts/ci/build.sh linuxX64` 编译并运行，用来在 Kotlin 之外单独验证 bridge 的 C 接口。
+`tests/native/ffmpeg_bridge_test.c` 是 C 层的 bridge 测试，由 `.cnb/scripts/ci/build.sh linuxX64` 编译并运行，用来在 Kotlin 之外单独验证 bridge 的 C 接口。
 
 ### verification 的用途
 
