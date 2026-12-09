@@ -6,7 +6,14 @@
 
 ## 平台支持
 
-Android、JVM、Linux x86_64、Windows x86_64、OpenHarmony arm64；WebAssembly 仅保留 API，无原生后端。
+| 平台 | 状态 |
+| --- | --- |
+| Android | 支持 |
+| JVM | 支持 |
+| Linux x86_64 | 支持 |
+| Windows x86_64 | 部分支持 |
+| OpenHarmony arm64 | 支持 |
+| WebAssembly | 部分支持 |
 
 ## 导入
 
