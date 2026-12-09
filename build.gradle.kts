@@ -40,7 +40,12 @@ plugins {
 }
 
 group = "com.zxhhyj"
-version = providers.gradleProperty("ffmpegVersion").getOrElse("1.0.0-alpha01")
+version = providers.gradleProperty("ffmpegVersion").orNull
+    ?: providers.environmentVariable("CNB_BRANCH").orNull
+        ?.takeIf { providers.environmentVariable("CNB_IS_TAG").orNull == "true" && it.startsWith("v") }
+        ?.removePrefix("v")
+    ?: providers.gradleProperty("releaseVersion").orNull
+    ?: "0.0.0"
 
 val jvmNativeResources = layout.buildDirectory.dir("generated/jvmNativeResources")
 val jvmNativeFiles = mapOf(

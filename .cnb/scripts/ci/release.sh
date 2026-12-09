@@ -9,7 +9,7 @@ registry=${MAVEN_REPO_URL-https://maven.cnb.cool/zxhhyj.com/maven/-/packages/}
 }
 case "$mode" in
     stage)
-        release_version=${2:-1.0.0-alpha01}
+        release_version=${2:?stage requires a version}
         ;;
     publish)
         [[ "${CNB_EVENT:-}" == tag_push && "${CNB_IS_TAG:-}" == true && "${CNB_REPO_SLUG:-}" == zxhhyj.com/ffmpeg ]] || {
