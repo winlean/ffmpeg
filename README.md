@@ -134,7 +134,7 @@ format.openAudioDecoder(sampleRate = 44_100, channels = 2).use { decoder ->
 
 ## 构建与测试
 
-需要 JDK 17 或更高版本、Gradle 9.7.1（仓库自带 wrapper）；构建 Android 目标还需要 Android SDK、NDK 与 CMake，构建原生目标需要 C 工具链。
+需要 JDK 17 或更高版本、Gradle 9.6.0（仓库自带 wrapper）；构建 Android 目标还需要 Android SDK、NDK 与 CMake，构建原生目标需要 C 工具链。
 
 常用任务：
 
