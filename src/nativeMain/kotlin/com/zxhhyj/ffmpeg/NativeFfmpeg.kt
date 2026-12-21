@@ -5,18 +5,24 @@ package com.zxhhyj.ffmpeg
 import cnames.structs.ffmpeg_context
 import com.zxhhyj.ffmpeg.cinterop.*
 import kotlinx.cinterop.ByteVar
+import kotlinx.cinterop.COpaquePointer
 import kotlinx.cinterop.CPointer
 import kotlinx.cinterop.CPointerVar
+import kotlinx.cinterop.StableRef
 import kotlinx.cinterop.addressOf
 import kotlinx.cinterop.alloc
 import kotlinx.cinterop.allocArray
+import kotlinx.cinterop.asStableRef
+import kotlinx.cinterop.convert
 import kotlinx.cinterop.memScoped
 import kotlinx.cinterop.ptr
 import kotlinx.cinterop.readBytes
 import kotlinx.cinterop.reinterpret
+import kotlinx.cinterop.staticCFunction
 import kotlinx.cinterop.toKString
 import kotlinx.cinterop.usePinned
 import kotlinx.cinterop.value
+import platform.posix.memcpy
 
 internal actual class NativeHandle(internal val pointer: CPointer<ffmpeg_context>)
 
@@ -34,6 +40,64 @@ internal actual object NativeFfmpeg {
         if (bytes.isEmpty()) return NativeOpenResult(null, INVALID_ARGUMENT)
         return bytes.usePinned { pinned ->
             open { ffmpeg_open_memory(pinned.addressOf(0).reinterpret(), bytes.size, it) }
+        }
+    }
+
+    actual fun openStream(source: AVDataSource, hint: String?): NativeOpenResult {
+        if (hint != null && '\u0000' in hint) {
+            source.close()
+            return NativeOpenResult(null, INVALID_ARGUMENT)
+        }
+        val bridge = AVDataSourceBridge(source)
+        val seekable = try {
+            source.seekable
+        } catch (error: Throwable) {
+            bridge.close()
+            return NativeOpenResult(null, STREAM_IO_ERROR) { error }
+        }
+        val ref = StableRef.create(bridge)
+        val result = open { out ->
+            ffmpeg_open_stream(
+                streamReadCallback,
+                streamSizeCallback,
+                streamCloseCallback,
+                if (seekable) 1 else 0,
+                ref.asCPointer(),
+                hint,
+                out,
+            )
+        }
+        return result.copy(takeError = bridge::takeError)
+    }
+
+    private val streamReadCallback = staticCFunction {
+            opaque: COpaquePointer?,
+            offset: Long,
+            destination: CPointer<kotlinx.cinterop.UByteVar>?,
+            bufferSize: Int,
+        ->
+        val bridge = opaque?.asStableRef<AVDataSourceBridge>()?.get()
+            ?: return@staticCFunction INVALID_ARGUMENT
+        if (destination == null || bufferSize <= 0) return@staticCFunction INVALID_ARGUMENT
+        val read = bridge.readAt(offset, bufferSize)
+        if (read > 0) {
+            bridge.buffer.usePinned { pinned ->
+                memcpy(destination, pinned.addressOf(0), read.convert())
+            }
+        }
+        read
+    }
+
+    private val streamSizeCallback = staticCFunction { opaque: COpaquePointer? ->
+        opaque?.asStableRef<AVDataSourceBridge>()?.get()?.size() ?: -1L
+    }
+
+    private val streamCloseCallback = staticCFunction { opaque: COpaquePointer? ->
+        val ref = opaque?.asStableRef<AVDataSourceBridge>() ?: return@staticCFunction
+        try {
+            ref.get().close()
+        } finally {
+            ref.dispose()
         }
     }
 

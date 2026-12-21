@@ -44,12 +44,23 @@ typedef struct decoder_state {
     int terminal_error;
 } decoder_state;
 
+typedef struct stream_state {
+    ffmpeg_stream_read_cb read_cb;
+    ffmpeg_stream_size_cb size_cb;
+    ffmpeg_stream_close_cb close_cb;
+    int seekable;
+    void *opaque;
+    int64_t position;
+    int64_t size;
+} stream_state;
+
 struct ffmpeg_context {
     AVFormatContext *format;
     AVIOContext *io;
     uint8_t *memory;
     int64_t memory_length;
     int64_t memory_position;
+    stream_state *stream;
     decoder_state *decoder;
 };
 
@@ -85,6 +96,62 @@ static int64_t memory_seek(void *opaque, int64_t offset, int whence) {
         return AVERROR(EINVAL);
     ctx->memory_position = base + offset;
     return ctx->memory_position;
+}
+
+static int stream_read(void *opaque, uint8_t *buffer, int buffer_size) {
+    ffmpeg_context *ctx = opaque;
+    stream_state *s = ctx->stream;
+    if (!s || buffer_size <= 0)
+        return AVERROR(EINVAL);
+    int ret = s->read_cb(s->opaque, s->position, buffer, buffer_size);
+    if (ret > 0) {
+        if (ret > buffer_size)
+            return AVERROR(EIO);
+        s->position += ret;
+        return ret;
+    }
+    if (ret == 0)
+        return AVERROR_EOF;
+    return ret;
+}
+
+static int64_t stream_seek(void *opaque, int64_t offset, int whence) {
+    ffmpeg_context *ctx = opaque;
+    stream_state *s = ctx->stream;
+    if (!s)
+        return AVERROR(EINVAL);
+    int raw_whence = whence & ~AVSEEK_FORCE;
+    if (raw_whence == AVSEEK_SIZE) {
+        int64_t size = s->size_cb ? s->size_cb(s->opaque) : s->size;
+        if (size >= 0) {
+            s->size = size;
+            return size;
+        }
+        return AVERROR(ENOSYS);
+    }
+    if (!s->seekable)
+        return AVERROR(ENOSYS);
+    int64_t base;
+    switch (raw_whence) {
+        case SEEK_SET: base = 0; break;
+        case SEEK_CUR: base = s->position; break;
+        case SEEK_END: {
+            int64_t size = s->size_cb ? s->size_cb(s->opaque) : s->size;
+            if (size < 0)
+                return AVERROR(ENOSYS);
+            s->size = size;
+            base = size;
+            break;
+        }
+        default: return AVERROR(EINVAL);
+    }
+    if (offset < -base)
+        return AVERROR(EINVAL);
+    int64_t target = base + offset;
+    if (s->size >= 0 && target > s->size)
+        return AVERROR(EINVAL);
+    s->position = target;
+    return target;
 }
 
 static int deny_secondary_io(AVFormatContext *format, AVIOContext **io, const char *url,
@@ -188,12 +255,87 @@ int ffmpeg_open_memory(const uint8_t *data, int length, ffmpeg_context **out) {
     return finish_open(ctx, NULL, out);
 }
 
+int ffmpeg_open_stream(
+    ffmpeg_stream_read_cb read_cb,
+    ffmpeg_stream_size_cb size_cb,
+    ffmpeg_stream_close_cb close_cb,
+    int seekable,
+    void *opaque,
+    const char *hint,
+    ffmpeg_context **out
+) {
+    if (!out) {
+        if (close_cb)
+            close_cb(opaque);
+        return AVERROR(EINVAL);
+    }
+    *out = NULL;
+    if (!read_cb) {
+        if (close_cb)
+            close_cb(opaque);
+        return AVERROR(EINVAL);
+    }
+
+    ffmpeg_context *ctx = av_mallocz(sizeof(*ctx));
+    if (!ctx) {
+        if (close_cb)
+            close_cb(opaque);
+        return AVERROR(ENOMEM);
+    }
+    stream_state *state = av_mallocz(sizeof(*state));
+    if (!state) {
+        if (close_cb)
+            close_cb(opaque);
+        ffmpeg_close(ctx);
+        return AVERROR(ENOMEM);
+    }
+    state->read_cb = read_cb;
+    state->size_cb = size_cb;
+    state->close_cb = close_cb;
+    state->seekable = seekable ? 1 : 0;
+    state->opaque = opaque;
+    state->position = 0;
+    state->size = size_cb ? size_cb(opaque) : -1;
+    ctx->stream = state;
+
+    uint8_t *buffer = av_malloc(MEMORY_IO_BUFFER_SIZE);
+    if (!buffer) {
+        ffmpeg_close(ctx);
+        return AVERROR(ENOMEM);
+    }
+    ctx->io = avio_alloc_context(
+        buffer,
+        MEMORY_IO_BUFFER_SIZE,
+        0,
+        ctx,
+        stream_read,
+        NULL,
+        seekable ? stream_seek : NULL
+    );
+    if (!ctx->io) {
+        av_free(buffer);
+        ffmpeg_close(ctx);
+        return AVERROR(ENOMEM);
+    }
+    ctx->io->seekable = seekable ? AVIO_SEEKABLE_NORMAL : 0;
+    return finish_open(ctx, (hint && *hint) ? hint : NULL, out);
+}
+
 void ffmpeg_close(ffmpeg_context *ctx) {
     if (!ctx)
         return;
     ffmpeg_decoder_close(ctx);
     avformat_close_input(&ctx->format);
-    if (ctx->memory) {
+    if (ctx->stream) {
+        if (ctx->io) {
+            av_freep(&ctx->io->buffer);
+            avio_context_free(&ctx->io);
+        }
+        if (ctx->stream->close_cb)
+            ctx->stream->close_cb(ctx->stream->opaque);
+        av_free(ctx->stream);
+        ctx->stream = NULL;
+    } else if (ctx->memory) {
         if (ctx->io) {
             av_freep(&ctx->io->buffer);
             avio_context_free(&ctx->io);

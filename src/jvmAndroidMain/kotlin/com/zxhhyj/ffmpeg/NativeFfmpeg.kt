@@ -19,6 +19,21 @@ internal actual object NativeFfmpeg {
         return NativeOpenResult(pointer[0].takeIf { it != 0L }?.let(::NativeHandle), error)
     }
 
+    actual fun openStream(source: AVDataSource, hint: String?): NativeOpenResult {
+        val bridge = AVDataSourceBridge(source)
+        val seekable = try {
+            source.seekable
+        } catch (error: Throwable) {
+            bridge.close()
+            return NativeOpenResult(null, STREAM_IO_ERROR) { error }
+        }
+        val pointer = LongArray(1)
+        val hintBytes = hint?.takeIf { it.isNotEmpty() }?.encodeToByteArray()
+        val error = NativeFfmpegBindings.openStreamNative(bridge, bridge.buffer, seekable, hintBytes, pointer)
+        if (pointer[0] == 0L) bridge.close()
+        return NativeOpenResult(pointer[0].takeIf { it != 0L }?.let(::NativeHandle), error, bridge::takeError)
+    }
+
     actual fun close(handle: NativeHandle) = NativeFfmpegBindings.closeNative(handle.pointer)
 
     actual fun formatName(handle: NativeHandle): String? =
@@ -93,6 +108,13 @@ internal object NativeFfmpegBindings {
     @JvmStatic external fun versionNative(): ByteArray
     @JvmStatic external fun openPathNative(path: ByteArray, out: LongArray): Int
     @JvmStatic external fun openMemoryNative(bytes: ByteArray, out: LongArray): Int
+    @JvmStatic external fun openStreamNative(
+        bridge: AVDataSourceBridge,
+        buffer: ByteArray,
+        seekable: Boolean,
+        hint: ByteArray?,
+        out: LongArray,
+    ): Int
     @JvmStatic external fun closeNative(handle: Long)
     @JvmStatic external fun formatNameNative(handle: Long): ByteArray?
     @JvmStatic external fun streamCountNative(handle: Long): Int

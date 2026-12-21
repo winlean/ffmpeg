@@ -1,5 +1,26 @@
 package com.zxhhyj.ffmpeg
 
+/**
+ * 供 FFmpeg 按需读取的随机访问输入源；与 [AVFormatContext] 一样，同一实例在同一时刻只能由一个调用方使用。
+ * 所有权在调用 [FFmpeg.openInput] 时移交给 FFmpeg（打开失败时也会调用 [close]）。
+ * Pull-based random-access input for FFmpeg; confined to one caller at a time like [AVFormatContext].
+ */
+public interface AVDataSource : AutoCloseable {
+    /** 总字节长度（未知时返回 null；获取 Content-Length 后也可动态返回）。 */
+    public val size: Long? get() = null
+
+    /** 是否支持随机定位（Range 缓存场景为 true）。 */
+    public val seekable: Boolean get() = size != null
+
+    /**
+     * 从文件偏移 [offset] 读取最多 [length] 字节写入 [buffer]（从下标 0 开始）。
+     * 返回实际读取字节数；到达文件尾返回 0 或 -1；抛出异常时会中断当前调用并向 Kotlin 原样重抛。
+     */
+    public fun readAt(offset: Long, buffer: ByteArray, length: Int): Int
+
+    public override fun close() {}
+}
+
 public object FFmpeg {
     public const val CORE_VERSION: String = "9.1"
     public val version: String get() = NativeFfmpeg.version()
@@ -19,9 +40,21 @@ public object FFmpeg {
         return open(NativeFfmpeg.openMemory(bytes))
     }
 
+    /** [hint] 可选，用于辅助格式探测（如 "song.flac"）。 / Optional filename hint for container probing. */
+    public fun openInput(source: AVDataSource, hint: String? = null): AVFormatContext {
+        if (hint != null && '\u0000' in hint) {
+            source.close()
+            throw IllegalArgumentException("Input hint must not contain NUL bytes")
+        }
+        return open(NativeFfmpeg.openStream(source, hint))
+    }
+
     private fun open(result: NativeOpenResult): AVFormatContext {
-        checkResult(result.error)
-        return AVFormatContext(checkNotNull(result.handle))
+        if (result.error < 0) {
+            result.takeError?.invoke()?.let { throw it }
+            checkResult(result.error)
+        }
+        return AVFormatContext(checkNotNull(result.handle), result.takeError)
     }
 }
 
@@ -60,8 +93,19 @@ public data class AVStream(
 )
 
 /** 与 FFmpeg 的格式上下文和编解码上下文一样，同一实例在同一时刻只能由一个调用方使用。 / Like FFmpeg's format and codec contexts, an instance must be confined to one caller at a time. */
-public class AVFormatContext internal constructor(private var handle: NativeHandle?) : AutoCloseable {
+public class AVFormatContext internal constructor(
+    private var handle: NativeHandle?,
+    private val takeStreamError: (() -> Throwable?)? = null,
+) : AutoCloseable {
     private var decoder: AudioDecoder? = null
+
+    internal fun checkStreamResult(result: Int): Int {
+        if (result < 0) {
+            takeStreamError?.invoke()?.let { throw it }
+            checkResult(result)
+        }
+        return result
+    }
 
     internal fun requireHandle(): NativeHandle = checkNotNull(handle) { "FFmpeg format context is closed" }
 
@@ -130,14 +174,14 @@ public class AudioDecoder internal constructor(private val owner: AVFormatContex
         val native = owner.requireDecoder(this)
         require(maxFrames >= 0 && maxFrames <= output.size / channels)
         if (maxFrames == 0) return 0
-        return checkResult(NativeFfmpeg.decoderRead(native, output, maxFrames))
+        return owner.checkStreamResult(NativeFfmpeg.decoderRead(native, output, maxFrames))
     }
 
     /** 向后定位到最近的解复用器定位点，位置相对于输入起点。 / Seeks backward to the closest demuxer seek point, with position relative to input start. */
     public fun seek(positionUs: Long) {
         val native = owner.requireDecoder(this)
         require(positionUs >= 0)
-        checkResult(NativeFfmpeg.decoderSeek(native, positionUs))
+        owner.checkStreamResult(NativeFfmpeg.decoderSeek(native, positionUs))
     }
 
     public override fun close(): Unit = owner.closeDecoder(this)

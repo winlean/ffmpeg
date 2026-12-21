@@ -142,6 +142,35 @@ static void read_resampled(ffmpeg_context *ctx, int stream, float *out, int bloc
     ffmpeg_decoder_close(ctx);
 }
 
+typedef struct test_stream {
+    const uint8_t *data;
+    int64_t length;
+    int fail_at;
+    int close_count;
+} test_stream;
+
+static int test_stream_read(void *opaque, int64_t offset, uint8_t *buffer, int buffer_size) {
+    test_stream *stream = opaque;
+    if (stream->fail_at >= 0 && offset >= stream->fail_at)
+        return -5;
+    if (offset < 0 || offset >= stream->length)
+        return 0;
+    int64_t remaining = stream->length - offset;
+    int count = remaining < buffer_size ? (int)remaining : buffer_size;
+    memcpy(buffer, stream->data + offset, (size_t)count);
+    return count;
+}
+
+static int64_t test_stream_size(void *opaque) {
+    test_stream *stream = opaque;
+    return stream->length;
+}
+
+static void test_stream_close(void *opaque) {
+    test_stream *stream = opaque;
+    stream->close_count += 1;
+}
+
 int main(int argc, char **argv) {
     CHECK(argc == 2);
     printf("FFmpeg %s\n", ffmpeg_version());
@@ -174,6 +203,41 @@ int main(int argc, char **argv) {
     ffmpeg_close(path);
     ffmpeg_close(memory);
     ffmpeg_close(NULL);
+
+    uint8_t stream_wave[WAVE_SIZE];
+    make_wave(stream_wave);
+    test_stream good_stream = {stream_wave, WAVE_SIZE, -1, 0};
+    ffmpeg_context *stream_ctx = NULL;
+    CHECK(ffmpeg_open_stream(
+        test_stream_read,
+        test_stream_size,
+        test_stream_close,
+        1,
+        &good_stream,
+        "fixture.wav",
+        &stream_ctx
+    ) == 0 && stream_ctx);
+    int stream_index = check_metadata(stream_ctx);
+    check_source_decoder(stream_ctx, stream_index);
+    ffmpeg_close(stream_ctx);
+    CHECK(good_stream.close_count == 1);
+
+    test_stream failing_stream = {stream_wave, WAVE_SIZE, 0, 0};
+    ffmpeg_context *failed_stream = (ffmpeg_context *)(uintptr_t)1;
+    CHECK(ffmpeg_open_stream(
+        test_stream_read,
+        test_stream_size,
+        test_stream_close,
+        1,
+        &failing_stream,
+        "fixture.wav",
+        &failed_stream
+    ) < 0 && !failed_stream);
+    CHECK(failing_stream.close_count == 1);
+
+    test_stream null_cb_stream = {stream_wave, WAVE_SIZE, -1, 0};
+    CHECK(ffmpeg_open_stream(NULL, NULL, test_stream_close, 1, &null_cb_stream, NULL, &failed_stream) < 0);
+    CHECK(null_cb_stream.close_count == 1);
 
     ffmpeg_context *invalid = (ffmpeg_context *)(uintptr_t)1;
     int error = ffmpeg_open_memory(wave, sizeof(wave), &invalid);

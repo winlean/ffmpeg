@@ -109,6 +109,222 @@ JNIEXPORT jint JNICALL Java_com_zxhhyj_ffmpeg_NativeFfmpegBindings_openMemoryNat
     return finish_open(env, out, ctx, status);
 }
 
+typedef struct jni_stream_state {
+    JavaVM *vm;
+    jobject bridge;
+    jbyteArray buffer;
+    jint buffer_capacity;
+    jmethodID read_at;
+    jmethodID size_of;
+    jmethodID close_fn;
+} jni_stream_state;
+
+static JNIEnv *acquire_jni_env(JavaVM *vm, int *detached) {
+    *detached = 0;
+    JNIEnv *env = NULL;
+    jint status = (*vm)->GetEnv(vm, (void **)&env, JNI_VERSION_1_6);
+    if (status == JNI_OK) {
+        return env;
+    }
+    if (status == JNI_EDETACHED) {
+#ifdef __ANDROID__
+        jint attach = (*vm)->AttachCurrentThread(vm, &env, NULL);
+#else
+        jint attach = (*vm)->AttachCurrentThread(vm, (void **)&env, NULL);
+#endif
+        if (attach == JNI_OK) {
+            *detached = 1;
+            return env;
+        }
+    }
+    return NULL;
+}
+
+static void release_jni_stream(jni_stream_state *state, JNIEnv *env) {
+    if (!state) {
+        return;
+    }
+    if (env) {
+        if (state->bridge) {
+            (*env)->DeleteGlobalRef(env, state->bridge);
+        }
+        if (state->buffer) {
+            (*env)->DeleteGlobalRef(env, state->buffer);
+        }
+    }
+    free(state);
+}
+
+static int jni_stream_read(void *opaque, int64_t offset, uint8_t *out, int buffer_size) {
+    jni_stream_state *state = (jni_stream_state *)opaque;
+    if (!state || !out || buffer_size <= 0) {
+        return -EINVAL;
+    }
+    int detached = 0;
+    JNIEnv *env = acquire_jni_env(state->vm, &detached);
+    if (!env) {
+        return -EIO;
+    }
+    jint want = buffer_size < state->buffer_capacity ? (jint)buffer_size : state->buffer_capacity;
+    jint count = (*env)->CallIntMethod(env, state->bridge, state->read_at, (jlong)offset, want);
+    int result;
+    if ((*env)->ExceptionCheck(env)) {
+        (*env)->ExceptionClear(env);
+        result = -EIO;
+    } else if (count > 0) {
+        if (count > want) {
+            result = -EIO;
+        } else {
+            (*env)->GetByteArrayRegion(env, state->buffer, 0, count, (jbyte *)out);
+            if ((*env)->ExceptionCheck(env)) {
+                (*env)->ExceptionClear(env);
+                result = -EIO;
+            } else {
+                result = (int)count;
+            }
+        }
+    } else {
+        result = (int)count;
+    }
+    if (detached) {
+        (*state->vm)->DetachCurrentThread(state->vm);
+    }
+    return result;
+}
+
+static int64_t jni_stream_size(void *opaque) {
+    jni_stream_state *state = (jni_stream_state *)opaque;
+    if (!state) {
+        return -1;
+    }
+    int detached = 0;
+    JNIEnv *env = acquire_jni_env(state->vm, &detached);
+    if (!env) {
+        return -1;
+    }
+    jlong size = (*env)->CallLongMethod(env, state->bridge, state->size_of);
+    if ((*env)->ExceptionCheck(env)) {
+        (*env)->ExceptionClear(env);
+        size = -1;
+    }
+    if (detached) {
+        (*state->vm)->DetachCurrentThread(state->vm);
+    }
+    return (int64_t)size;
+}
+
+static void jni_stream_close(void *opaque) {
+    jni_stream_state *state = (jni_stream_state *)opaque;
+    if (!state) {
+        return;
+    }
+    int detached = 0;
+    JNIEnv *env = acquire_jni_env(state->vm, &detached);
+    if (env) {
+        (*env)->CallVoidMethod(env, state->bridge, state->close_fn);
+        if ((*env)->ExceptionCheck(env)) {
+            (*env)->ExceptionClear(env);
+        }
+    }
+    JavaVM *vm = state->vm;
+    release_jni_stream(state, env);
+    if (detached) {
+        (*vm)->DetachCurrentThread(vm);
+    }
+}
+
+JNIEXPORT jint JNICALL Java_com_zxhhyj_ffmpeg_NativeFfmpegBindings_openStreamNative(
+        JNIEnv *env,
+        jclass type,
+        jobject bridge,
+        jbyteArray buffer,
+        jboolean seekable,
+        jbyteArray hint_bytes,
+        jlongArray out) {
+    (void)type;
+    int status = prepare_open(env, out);
+    if (status < 0) {
+        return status;
+    }
+    if (!bridge || !buffer) {
+        return -EINVAL;
+    }
+    jint capacity = (*env)->GetArrayLength(env, buffer);
+    if (capacity <= 0) {
+        return -EINVAL;
+    }
+    char *hint = NULL;
+    if (hint_bytes) {
+        jsize length = (*env)->GetArrayLength(env, hint_bytes);
+        hint = malloc((size_t)length + 1);
+        if (!hint) {
+            return -ENOMEM;
+        }
+        if (length > 0) {
+            (*env)->GetByteArrayRegion(env, hint_bytes, 0, length, (jbyte *)hint);
+            if ((*env)->ExceptionCheck(env)) {
+                free(hint);
+                return -ENOMEM;
+            }
+            if (memchr(hint, 0, (size_t)length)) {
+                free(hint);
+                return -EINVAL;
+            }
+        }
+        hint[length] = '\0';
+    }
+
+    jni_stream_state *state = calloc(1, sizeof(*state));
+    if (!state) {
+        free(hint);
+        return -ENOMEM;
+    }
+    if ((*env)->GetJavaVM(env, &state->vm) != JNI_OK) {
+        free(hint);
+        free(state);
+        return -EIO;
+    }
+    jclass bridge_class = (*env)->GetObjectClass(env, bridge);
+    if (!bridge_class) {
+        free(hint);
+        free(state);
+        return -EIO;
+    }
+    state->read_at = (*env)->GetMethodID(env, bridge_class, "readAt", "(JI)I");
+    state->size_of = (*env)->GetMethodID(env, bridge_class, "size", "()J");
+    state->close_fn = (*env)->GetMethodID(env, bridge_class, "close", "()V");
+    (*env)->DeleteLocalRef(env, bridge_class);
+    if (!state->read_at || !state->size_of || !state->close_fn || (*env)->ExceptionCheck(env)) {
+        if ((*env)->ExceptionCheck(env)) {
+            (*env)->ExceptionClear(env);
+        }
+        free(hint);
+        free(state);
+        return -EIO;
+    }
+    state->bridge = (*env)->NewGlobalRef(env, bridge);
+    state->buffer = (*env)->NewGlobalRef(env, buffer);
+    state->buffer_capacity = capacity;
+    if (!state->bridge || !state->buffer) {
+        free(hint);
+        release_jni_stream(state, env);
+        return -ENOMEM;
+    }
+
+    ffmpeg_context *ctx = NULL;
+    status = ffmpeg_open_stream(
+        jni_stream_read,
+        jni_stream_size,
+        jni_stream_close,
+        seekable == JNI_TRUE ? 1 : 0,
+        state,
+        hint,
+        &ctx
+    );
+    free(hint);
+    return finish_open(env, out, ctx, status);
+}
+
 JNIEXPORT void JNICALL Java_com_zxhhyj_ffmpeg_NativeFfmpegBindings_closeNative(
         JNIEnv *env, jclass type, jlong handle) {
     (void)env;

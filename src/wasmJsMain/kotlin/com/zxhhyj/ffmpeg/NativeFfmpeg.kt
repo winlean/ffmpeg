@@ -8,6 +8,7 @@ internal actual object NativeFfmpeg {
     actual fun version(): String = unavailable()
     actual fun openPath(path: String): NativeOpenResult = unavailable()
     actual fun openMemory(bytes: ByteArray): NativeOpenResult = unavailable()
+    actual fun openStream(source: AVDataSource, hint: String?): NativeOpenResult = unavailable()
     actual fun close(handle: NativeHandle): Unit = unavailable()
     actual fun formatName(handle: NativeHandle): String? = unavailable()
     actual fun streamCount(handle: NativeHandle): Int = unavailable()

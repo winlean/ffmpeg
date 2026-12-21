@@ -119,4 +119,43 @@ class FFmpegAudioTest {
         assertTrue(error.errorCode < 0)
         assertTrue(error.message.orEmpty().isNotEmpty())
     }
+
+    @Test
+    fun dataSourceSupportsProbingSeekingAndErrorPropagation() {
+        val bytes = AudioFixtures.m4a
+        var closeCount = 0
+        val source = object : AVDataSource {
+            override val size: Long = bytes.size.toLong()
+            override val seekable: Boolean = true
+            override fun readAt(offset: Long, buffer: ByteArray, length: Int): Int {
+                if (offset >= bytes.size) return 0
+                val count = minOf(length.toLong(), bytes.size.toLong() - offset).toInt()
+                bytes.copyInto(buffer, destinationOffset = 0, startIndex = offset.toInt(), endIndex = offset.toInt() + count)
+                return count
+            }
+            override fun close() { closeCount++ }
+        }
+        FFmpeg.openInput(source, hint = "sample.m4a").use { input ->
+            assertEquals(AudioFixtures.SOURCE_DURATION_US, input.durationUs)
+            input.openAudioDecoder().use { decoder ->
+                val buffer = FloatArray(256 * decoder.channels)
+                assertTrue(decoder.read(buffer) > 0)
+                decoder.seek(250_000L)
+                assertTrue(decoder.read(buffer) > 0)
+            }
+        }
+        assertEquals(1, closeCount)
+
+        var failedCloseCount = 0
+        val sentinel = IllegalStateException("stream failure")
+        val failing = object : AVDataSource {
+            override val size: Long = 1024L
+            override val seekable: Boolean = true
+            override fun readAt(offset: Long, buffer: ByteArray, length: Int): Int = throw sentinel
+            override fun close() { failedCloseCount++ }
+        }
+        val thrown = assertFailsWith<IllegalStateException> { FFmpeg.openInput(failing, hint = "broken.wav") }
+        assertEquals("stream failure", thrown.message)
+        assertEquals(1, failedCloseCount)
+    }
 }
