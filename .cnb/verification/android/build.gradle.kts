@@ -50,7 +50,10 @@ tasks.register("verifyNativePackaging") {
         for (variant in listOf("debug", "release")) {
             val graph = configurations.getByName("${variant}RuntimeClasspath").incoming.resolutionResult
             val modules = graph.allComponents.filter { (it.id as? ModuleComponentIdentifier)?.group == "com.zxhhyj" }
-            val actualDependencies = modules.map { it.id.displayName }.toSet()
+            val actualDependencies = modules.map { component ->
+                val id = component.id as ModuleComponentIdentifier
+                "${id.group}:${id.module}:${id.version}"
+            }.toSet()
             check(actualDependencies == expectedDependencies) {
                 "$variant: expected $expectedDependencies, found $actualDependencies"
             }
