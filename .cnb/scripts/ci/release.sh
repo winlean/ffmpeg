@@ -3,15 +3,16 @@ source "$(dirname -- "${BASH_SOURCE[0]}")/build.sh"
 
 mode=${1:-}
 registry=${MAVEN_REPO_URL-https://maven.cnb.cool/zxhhyj.com/maven/-/packages/}
-[[ "$registry" == 'https://maven.cnb.cool/zxhhyj.com/maven/-/packages/' ]] || {
-    printf 'Unexpected Maven release repository\n' >&2
-    exit 1
-}
 case "$mode" in
     stage)
         release_version=${2:?stage requires a version}
+        stage_out=${3:-}
         ;;
     publish)
+        [[ "$registry" == 'https://maven.cnb.cool/zxhhyj.com/maven/-/packages/' ]] || {
+            printf 'Unexpected Maven release repository\n' >&2
+            exit 1
+        }
         [[ "${CNB_EVENT:-}" == tag_push && "${CNB_IS_TAG:-}" == true && "${CNB_REPO_SLUG:-}" == zxhhyj.com/ffmpeg ]] || {
             printf 'Publication is restricted to tag pushes in zxhhyj.com/ffmpeg\n' >&2
             exit 1
@@ -20,9 +21,9 @@ case "$mode" in
         [[ "${CNB_BRANCH:-}" == v* && "$(git rev-parse HEAD)" == "$CNB_COMMIT" ]] || exit 1
         release_version=${CNB_BRANCH#v}
         ;;
-    *) printf 'Usage: %s stage [version] | publish\n' "$0" >&2; exit 2 ;;
+    *) printf 'Usage: %s stage [version] [out_dir] | publish\n' "$0" >&2; exit 2 ;;
 esac
-[[ "$release_version" =~ ^[0-9]+\.[0-9]+\.[0-9]+(-(alpha|beta|rc)[0-9]+)?$ ]] || {
+[[ "$release_version" =~ ^[0-9]+\.[0-9]+\.[0-9]+(-(alpha|beta|rc)[0-9]+|-SNAPSHOT)?$ ]] || {
     printf 'Invalid release version: %s\n' "$release_version" >&2
     exit 1
 }
@@ -78,7 +79,7 @@ gradle "${root_args[@]}" :verifyJvmNativeResources :jvmTest :linuxX64Test :linkD
     :jni-android:publishReleasePublicationToStagingRepository :publishAllPublicationsToStagingRepository
 
 printf '\n==> Stage OHOS forked Kotlin Maven publications\n'
-ohos_data="${CI_OHOS_DATA_DIR:-$scratch/ohos-konan}"
+ohos_data="${CI_OHOS_DATA_DIR:-${GRADLE_USER_HOME:-$HOME/.gradle}/caches/ffmpeg/konan-ohos}"
 (env -u KOTLIN_NATIVE_HOME KONAN_DATA_DIR="$ohos_data" bash .cnb/scripts/ci/ohos.sh \
     "-PffmpegVersion=$release_version" "-PstagingRepoUrl=$staging_url" :publishAllPublicationsToStagingRepository)
 ohos_home="$ohos_data/kotlin-native-prebuilt-linux-x86_64-$(awk -F '"' '/^kotlin[[:space:]]*=/{print $2}' ohos/gradle/libs.versions.toml)"
@@ -86,13 +87,23 @@ test -x "$ohos_home/bin/cinterop"
 
 for artifact in "${artifacts[@]}"; do
     for extension in pom module; do
-        test -s "$staging/com/zxhhyj/$artifact/$release_version/$artifact-$release_version.$extension"
+        if ! compgen -G "$staging/com/zxhhyj/$artifact/$release_version/$artifact-*.$extension" >/dev/null; then
+            printf 'Missing staged %s for %s:%s\n' "$extension" "$artifact" "$release_version" >&2
+            exit 1
+        fi
     done
 done
 verify_consumers "$staging_url" --rerun-tasks
 printf '\n==> All staged Maven variants are consumable\n'
 
-if [[ "$mode" == stage ]]; then exit 0; fi
+if [[ "$mode" == stage ]]; then
+    if [[ -n "${stage_out:-}" ]]; then
+        rm -rf "$stage_out"
+        mkdir -p "$stage_out"
+        cp -a "$staging"/. "$stage_out"/
+    fi
+    exit 0
+fi
 
 printf '\n==> Publish validated version %s to CNB Maven\n' "$release_version"
 check_version_available

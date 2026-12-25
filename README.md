@@ -41,7 +41,8 @@ groupId 一律为 `com.zxhhyj`，版本由根工程的 `-PffmpegVersion` 决定�
 // settings.gradle.kts
 dependencyResolutionManagement {
     repositories {
-        maven("https://maven.cnb.cool/zxhhyj.com/maven/-/packages/")
+        maven("https://winlean.github.io/maven-repo")
+        mavenCentral()
     }
 }
 ```
@@ -63,7 +64,7 @@ Android 端同样只声明这一个坐标，`ffmpeg-jni-android` 会随 `ffmpeg-
 
 ### 3. 确认版本
 
-`<version>` 由发布 tag `v<version>` 决定，本地构建可用 `-PffmpegVersion=<version>` 覆盖；已发布版本列在 [releases 页面](https://cnb.cool/zxhhyj.com/ffmpeg/-/releases)。
+`<version>` 由发布 tag `v<version>` 决定（开发快照为 `0.1.0-SNAPSHOT`），本地构建可用 `-PffmpegVersion=<version>` 覆盖；已发布版本见 [winlean/maven-repo](https://winlean.github.io/maven-repo) 与 [releases 页面](https://github.com/winlean/ffmpeg/releases)。
 
 ## 快速开始
 
@@ -162,7 +163,7 @@ format.openAudioDecoder(sampleRate = 44_100, channels = 2).use { decoder ->
 | `-PffmpegNativeTarget=` | `all` | 只构建单个原生目标，取值为 `all`、`linuxX64`、`mingwX64` |
 | `-PffmpegNativeDir=` | 未设置 | 测试时改用外部目录的 JNI 库，而不是 jar 内资源 |
 | `-PstagingRepoUrl=` | `build/maven-staging` | 覆盖暂存仓库地址 |
-| `-PpublishRepoUrl=` | `https://maven.cnb.cool/zxhhyj.com/maven/-/packages/` | 覆盖发布仓库地址 |
+| `-PpublishRepoUrl=` | 默认静态仓库见 `winlean/maven-repo` | 覆盖发布仓库地址 |
 
 CI 脚本把上述流程按目标封装，`.cnb/scripts/ci/build.sh` 的可执行目标是 `jvm`、`linuxX64`、`mingwX64`、`android`，`prepare` 子命令接受 `jvm`、`linuxX64`、`mingwX64`、`ohosArm64`、`android`、`release` 用于安装系统依赖并同步 submodule：
 

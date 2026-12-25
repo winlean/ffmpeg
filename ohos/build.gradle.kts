@@ -7,7 +7,7 @@ fun MavenPom.configurePublishedPom(artifactId: Provider<String>) {
     description.set(
         "Kotlin Multiplatform binding for FFmpeg on HarmonyOS (ohosArm64), sharing the common FFmpeg source set."
     )
-    url.set("https://gitcode.com/ZXHHYJ/ffmpeg")
+    url.set("https://github.com/winlean/ffmpeg")
     inceptionYear.set("2026")
     licenses {
         license {
@@ -22,9 +22,9 @@ fun MavenPom.configurePublishedPom(artifactId: Provider<String>) {
         }
     }
     scm {
-        url.set("https://gitcode.com/ZXHHYJ/ffmpeg")
-        connection.set("scm:git:https://gitcode.com/ZXHHYJ/ffmpeg.git")
-        developerConnection.set("scm:git:ssh://git@gitcode.com/ZXHHYJ/ffmpeg.git")
+        url.set("https://github.com/winlean/ffmpeg")
+        connection.set("scm:git:https://github.com/winlean/ffmpeg.git")
+        developerConnection.set("scm:git:ssh://git@github.com/winlean/ffmpeg.git")
     }
 }
 plugins {
@@ -33,7 +33,12 @@ plugins {
 }
 
 group = "com.zxhhyj"
-version = providers.gradleProperty("ffmpegVersion").getOrElse("1.0.0-alpha01")
+version = providers.gradleProperty("ffmpegVersion").orNull
+    ?: providers.gradleProperty("releaseVersion").orNull
+    ?: providers.environmentVariable("GITHUB_REF_NAME").orNull
+        ?.takeIf { providers.environmentVariable("GITHUB_REF_TYPE").orNull == "tag" && it.startsWith("v") }
+        ?.removePrefix("v")
+    ?: "0.0.0"
 
 val shared = project.file("..")
 val bridgeHeaders = shared.resolve("src/nativeInterop/c")

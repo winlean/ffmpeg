@@ -1,7 +1,13 @@
 pluginManagement {
     repositories {
-        maven("https://mirrors.cloud.tencent.com/nexus/repository/maven-public/")
+        val isGitHubActions = providers.environmentVariable("GITHUB_ACTIONS").orNull == "true"
+        if (!isGitHubActions) {
+            maven("https://mirrors.cloud.tencent.com/nexus/repository/maven-public/")
+        }
         google()
+        if (isGitHubActions) {
+            maven("https://maven-central.storage-download.googleapis.com/maven2")
+        }
         mavenCentral()
         gradlePluginPortal()
     }
@@ -12,18 +18,24 @@ dependencyResolutionManagement {
         create("libs") { from(files("../../../gradle/libs.versions.toml")) }
     }
     repositories {
+        val isGitHubActions = providers.environmentVariable("GITHUB_ACTIONS").orNull == "true"
         exclusiveContent {
             forRepository {
                 maven {
                     url = uri(providers.gradleProperty("verificationRepo").getOrElse(
-                        "https://maven.cnb.cool/zxhhyj.com/maven/-/packages/",
+                        "https://winlean.github.io/maven-repo",
                     ))
                 }
             }
             filter { includeGroup("com.zxhhyj") }
         }
-        maven("https://mirrors.cloud.tencent.com/nexus/repository/maven-public/")
+        if (!isGitHubActions) {
+            maven("https://mirrors.cloud.tencent.com/nexus/repository/maven-public/")
+        }
         google()
+        if (isGitHubActions) {
+            maven("https://maven-central.storage-download.googleapis.com/maven2")
+        }
         mavenCentral()
     }
 }

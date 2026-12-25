@@ -12,7 +12,7 @@ fun MavenPom.configurePublishedPom(artifactId: Provider<String>) {
         "Kotlin Multiplatform binding for FFmpeg: probe containers and decode audio " +
             "to float PCM across JVM, Android, wasmJs and native targets.",
     )
-    url.set("https://gitcode.com/ZXHHYJ/ffmpeg")
+    url.set("https://github.com/winlean/ffmpeg")
     inceptionYear.set("2026")
     licenses {
         license {
@@ -27,9 +27,9 @@ fun MavenPom.configurePublishedPom(artifactId: Provider<String>) {
         }
     }
     scm {
-        url.set("https://gitcode.com/ZXHHYJ/ffmpeg")
-        connection.set("scm:git:https://gitcode.com/ZXHHYJ/ffmpeg.git")
-        developerConnection.set("scm:git:ssh://git@gitcode.com/ZXHHYJ/ffmpeg.git")
+        url.set("https://github.com/winlean/ffmpeg")
+        connection.set("scm:git:https://github.com/winlean/ffmpeg.git")
+        developerConnection.set("scm:git:ssh://git@github.com/winlean/ffmpeg.git")
     }
 }
 
@@ -41,10 +41,13 @@ plugins {
 
 group = "com.zxhhyj"
 version = providers.gradleProperty("ffmpegVersion").orNull
+    ?: providers.gradleProperty("releaseVersion").orNull
+    ?: providers.environmentVariable("GITHUB_REF_NAME").orNull
+        ?.takeIf { providers.environmentVariable("GITHUB_REF_TYPE").orNull == "tag" && it.startsWith("v") }
+        ?.removePrefix("v")
     ?: providers.environmentVariable("CNB_BRANCH").orNull
         ?.takeIf { providers.environmentVariable("CNB_IS_TAG").orNull == "true" && it.startsWith("v") }
         ?.removePrefix("v")
-    ?: providers.gradleProperty("releaseVersion").orNull
     ?: "0.0.0"
 
 val jvmNativeResources = layout.buildDirectory.dir("generated/jvmNativeResources")
