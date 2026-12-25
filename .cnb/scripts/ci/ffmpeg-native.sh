@@ -89,7 +89,7 @@ build_archives() {
         cat "$logs/$name-configure.log"
         grep -Fxq 'License: LGPL version 2.1 or later' "$logs/$name-configure.log"
         printf '\n==> Compile FFmpeg static libraries (%s jobs)\n' "$jobs"
-        run_logged "$logs/$name-make.log" make -j"$jobs" \
+        run_logged "$logs/$name-make.log" make "REVISION=$revision" -j"$jobs" \
             libavformat/libavformat.a libavcodec/libavcodec.a \
             libswresample/libswresample.a libavutil/libavutil.a
         printf '\n==> Compile C bridge\n'
