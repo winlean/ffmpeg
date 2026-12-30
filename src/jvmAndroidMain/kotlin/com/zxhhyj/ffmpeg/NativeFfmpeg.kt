@@ -19,6 +19,9 @@ internal actual object NativeFfmpeg {
         return NativeOpenResult(pointer[0].takeIf { it != 0L }?.let(::NativeHandle), error)
     }
 
+    // JNI 边界捕获所有 Throwable 并交回 Kotlin 调用方重抛。
+    // JNI boundary catches every Throwable and returns it to the Kotlin caller for rethrowing.
+    @Suppress("level:noCatchThrowable")
     actual fun openStream(source: AVDataSource, hint: String?): NativeOpenResult {
         val bridge = AVDataSourceBridge(source)
         val seekable = try {

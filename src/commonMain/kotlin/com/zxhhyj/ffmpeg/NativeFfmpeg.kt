@@ -19,6 +19,9 @@ internal class AVDataSourceBridge(
     private var pendingError: Throwable? = null
     private var closed = false
 
+    // FFI 回调边界必须捕获所有 Throwable 并留存后交由 Kotlin 调用方重抛，不能让异常跨越原生栈帧。
+    // The FFI callback boundary must catch every Throwable and rethrow it to the Kotlin caller; exceptions must not cross native frames.
+    @Suppress("level:noCatchThrowable")
     fun readAt(offset: Long, length: Int): Int {
         if (closed) return STREAM_IO_ERROR
         val limit = length.coerceAtMost(buffer.size)
@@ -36,6 +39,7 @@ internal class AVDataSourceBridge(
         }
     }
 
+    @Suppress("level:noCatchThrowable")
     fun size(): Long {
         if (closed) return -1L
         return try {
@@ -46,6 +50,7 @@ internal class AVDataSourceBridge(
         }
     }
 
+    @Suppress("level:noCatchThrowable")
     fun close() {
         if (closed) return
         closed = true

@@ -43,6 +43,9 @@ internal actual object NativeFfmpeg {
         }
     }
 
+    // Kotlin/Native 边界捕获所有 Throwable 并交回 Kotlin 调用方重抛。
+    // Kotlin/Native boundary catches every Throwable and returns it to the Kotlin caller for rethrowing.
+    @Suppress("level:noCatchThrowable")
     actual fun openStream(source: AVDataSource, hint: String?): NativeOpenResult {
         if (hint != null && '\u0000' in hint) {
             source.close()

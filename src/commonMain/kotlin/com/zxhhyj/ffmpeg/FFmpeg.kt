@@ -24,6 +24,9 @@ public interface AVDataSource : AutoCloseable {
 public object FFmpeg {
     public const val CORE_VERSION: String = "9.1"
     public val version: String get() = NativeFfmpeg.version()
+    // 原生库可能缺失或加载失败（LinkageError / UnsatisfiedLinkError），可用性探测必须兜住所有 Throwable。
+    // Native libraries may be missing or fail to load with LinkageError / UnsatisfiedLinkError; availability probing catches every Throwable.
+    @get:Suppress("level:noCatchThrowable")
     public val available: Boolean get() = try {
         version.removePrefix("n") == CORE_VERSION
     } catch (_: Throwable) {
