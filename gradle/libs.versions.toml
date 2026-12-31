@@ -5,7 +5,7 @@ android-min-sdk = "29"
 android-compile-sdk = "37"
 android-build-tools = "37.0.0"
 android-ndk = "28.2.13676358"
-level = "0.1.0-alpha.1"
+level = "0.1.0-alpha.2"
 
 [libraries]
 kotlin-test = { module = "org.jetbrains.kotlin:kotlin-test", version.ref = "kotlin" }
